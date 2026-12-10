@@ -1,0 +1,13 @@
+[
+    {
+        "execution_id": "c2f2b87e-fab0-4aff-bd34-f009df9f5975",
+        "pipeline_name": "cognite_ingestion_pipeline",
+        "status": "SUCCESS",
+        "start_time": "2026-12-10T05:12:03.395849+00:00",
+        "end_time": "2026-12-10T05:12:03.396100+00:00",
+        "total_records": 40,
+        "successful_machines": 3,
+        "failed_machines": 0,
+        "datapoints_inserted": 6
+    }
+]

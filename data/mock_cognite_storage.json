@@ -1,0 +1,334 @@
+{
+    "PUMP_001_TEMPERATURE": [
+        {
+            "timestamp": 1796054007556,
+            "value": 83.6
+        },
+        {
+            "timestamp": 1796054307556,
+            "value": 82.78
+        },
+        {
+            "timestamp": 1796054607556,
+            "value": 71.31
+        },
+        {
+            "timestamp": 1796054907556,
+            "value": 71.42
+        },
+        {
+            "timestamp": 1796055207556,
+            "value": 82.9
+        },
+        {
+            "timestamp": 1796055507556,
+            "value": 65.3
+        },
+        {
+            "timestamp": 1796055807556,
+            "value": 75.07
+        },
+        {
+            "timestamp": 1796056107556,
+            "value": 87.27
+        },
+        {
+            "timestamp": 1796056407556,
+            "value": 66.97
+        },
+        {
+            "timestamp": 1796056707556,
+            "value": 84.91
+        },
+        {
+            "timestamp": 1796057007556,
+            "value": 82.04
+        },
+        {
+            "timestamp": 1796057307556,
+            "value": 74.6
+        },
+        {
+            "timestamp": 1796119200000,
+            "value": 70.5
+        },
+        {
+            "timestamp": 1796119620000,
+            "value": 74.5
+        }
+    ],
+    "PUMP_001_PRESSURE": [
+        {
+            "timestamp": 1796054007556,
+            "value": 23.78
+        },
+        {
+            "timestamp": 1796054307556,
+            "value": 26.48
+        },
+        {
+            "timestamp": 1796054607556,
+            "value": 26.8
+        },
+        {
+            "timestamp": 1796054907556,
+            "value": 21.59
+        },
+        {
+            "timestamp": 1796055207556,
+            "value": 25.11
+        },
+        {
+            "timestamp": 1796055507556,
+            "value": 23.63
+        },
+        {
+            "timestamp": 1796055807556,
+            "value": 19.51
+        },
+        {
+            "timestamp": 1796056107556,
+            "value": 29.77
+        },
+        {
+            "timestamp": 1796056407556,
+            "value": 25.36
+        },
+        {
+            "timestamp": 1796056707556,
+            "value": 19.44
+        },
+        {
+            "timestamp": 1796057007556,
+            "value": 24.25
+        },
+        {
+            "timestamp": 1796057307556,
+            "value": 19.76
+        },
+        {
+            "timestamp": 1796119200000,
+            "value": 32.4
+        },
+        {
+            "timestamp": 1796119620000,
+            "value": 29.8
+        }
+    ],
+    "PUMP_002_TEMPERATURE": [
+        {
+            "timestamp": 1796054007556,
+            "value": 75.21
+        },
+        {
+            "timestamp": 1796054307556,
+            "value": 84.6
+        },
+        {
+            "timestamp": 1796054607556,
+            "value": 77.53
+        },
+        {
+            "timestamp": 1796054907556,
+            "value": 73.71
+        },
+        {
+            "timestamp": 1796055207556,
+            "value": 70.29
+        },
+        {
+            "timestamp": 1796055507556,
+            "value": 79.98
+        },
+        {
+            "timestamp": 1796055807556,
+            "value": 71.64
+        },
+        {
+            "timestamp": 1796056107556,
+            "value": 65.13
+        },
+        {
+            "timestamp": 1796056407556,
+            "value": 77.01
+        },
+        {
+            "timestamp": 1796056707556,
+            "value": 66.61
+        },
+        {
+            "timestamp": 1796057007556,
+            "value": 68.19
+        },
+        {
+            "timestamp": 1796057307556,
+            "value": 88.24
+        },
+        {
+            "timestamp": 1796119500000,
+            "value": 72.1
+        }
+    ],
+    "PUMP_002_PRESSURE": [
+        {
+            "timestamp": 1796054007556,
+            "value": 19.25
+        },
+        {
+            "timestamp": 1796054307556,
+            "value": 25.88
+        },
+        {
+            "timestamp": 1796054607556,
+            "value": 24.08
+        },
+        {
+            "timestamp": 1796054907556,
+            "value": 18.62
+        },
+        {
+            "timestamp": 1796055207556,
+            "value": 25.62
+        },
+        {
+            "timestamp": 1796055507556,
+            "value": 29.55
+        },
+        {
+            "timestamp": 1796055807556,
+            "value": 27.04
+        },
+        {
+            "timestamp": 1796056107556,
+            "value": 29.72
+        },
+        {
+            "timestamp": 1796056407556,
+            "value": 24.79
+        },
+        {
+            "timestamp": 1796056707556,
+            "value": 20.49
+        },
+        {
+            "timestamp": 1796057007556,
+            "value": 24.33
+        },
+        {
+            "timestamp": 1796057307556,
+            "value": 20.05
+        },
+        {
+            "timestamp": 1796119500000,
+            "value": 33.2
+        }
+    ],
+    "PUMP_003_TEMPERATURE": [
+        {
+            "timestamp": 1796054007556,
+            "value": 71.46
+        },
+        {
+            "timestamp": 1796054307556,
+            "value": 71.86
+        },
+        {
+            "timestamp": 1796054607556,
+            "value": 72.0
+        },
+        {
+            "timestamp": 1796054907556,
+            "value": 79.62
+        },
+        {
+            "timestamp": 1796055207556,
+            "value": 66.21
+        },
+        {
+            "timestamp": 1796055507556,
+            "value": 79.09
+        },
+        {
+            "timestamp": 1796055807556,
+            "value": 78.18
+        },
+        {
+            "timestamp": 1796056107556,
+            "value": 88.24
+        },
+        {
+            "timestamp": 1796056407556,
+            "value": 83.19
+        },
+        {
+            "timestamp": 1796056707556,
+            "value": 83.86
+        },
+        {
+            "timestamp": 1796057007556,
+            "value": 78.3
+        },
+        {
+            "timestamp": 1796057307556,
+            "value": 67.12
+        },
+        {
+            "timestamp": 1796119800000,
+            "value": 68.9
+        }
+    ],
+    "PUMP_003_PRESSURE": [
+        {
+            "timestamp": 1796054007556,
+            "value": 25.51
+        },
+        {
+            "timestamp": 1796054307556,
+            "value": 25.74
+        },
+        {
+            "timestamp": 1796054607556,
+            "value": 22.48
+        },
+        {
+            "timestamp": 1796054907556,
+            "value": 27.14
+        },
+        {
+            "timestamp": 1796055207556,
+            "value": 23.85
+        },
+        {
+            "timestamp": 1796055507556,
+            "value": 22.71
+        },
+        {
+            "timestamp": 1796055807556,
+            "value": 18.09
+        },
+        {
+            "timestamp": 1796056107556,
+            "value": 18.92
+        },
+        {
+            "timestamp": 1796056407556,
+            "value": 21.42
+        },
+        {
+            "timestamp": 1796056707556,
+            "value": 28.6
+        },
+        {
+            "timestamp": 1796057007556,
+            "value": 28.03
+        },
+        {
+            "timestamp": 1796057307556,
+            "value": 25.16
+        },
+        {
+            "timestamp": 1796119800000,
+            "value": 31.8
+        }
+    ]
+}
