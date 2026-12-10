@@ -8,7 +8,7 @@ EXECUTION_FILE = "data/pipeline_runs.json"
 
 
 def start_execution():
-    execution = {
+    return {
         "execution_id": str(uuid4()),
         "pipeline_name": "cognite_ingestion_pipeline",
         "status": "RUNNING",
@@ -19,8 +19,6 @@ def start_execution():
         "failed_machines": 0,
         "datapoints_inserted": 0
     }
-
-    return execution
 
 
 def finish_execution(execution):

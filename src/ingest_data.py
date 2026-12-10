@@ -3,10 +3,15 @@ import json
 import os
 import pandas as pd
 
+from dead_letter_queue import save_failed_record
 from logger_config import logger
 from mock_cognite_api import (
     create_timeseries,
     insert_with_retry
+)
+from execution_tracker import (
+    start_execution,
+    finish_execution
 )
 
 LOOKBACK_MINUTES = 10
@@ -41,7 +46,7 @@ def save_watermark(timestamp):
     logger.info(f"Watermark updated: {timestamp}")
 
 
-def ingest_data(file_path):
+def ingest_data(file_path, execution):
 
     logger.info("Starting incremental data ingestion")
 
@@ -51,6 +56,8 @@ def ingest_data(file_path):
 
     logger.info(f"CSV file being read: {file_path}")
     logger.info(f"Total records in CSV: {len(df)}")
+
+    execution["total_records"] = len(df)
 
     # STEP 2: Parse timestamps
 
@@ -104,6 +111,7 @@ def ingest_data(file_path):
 
     logger.info(f"Records to process: {len(new_data)}")
 
+    
     # STEP 6: Track successful and failed machines
 
     total_inserted = 0
@@ -115,51 +123,81 @@ def ingest_data(file_path):
 
         logger.info(f"Processing machine: {machine_id}")
 
+        machine_failed = False
+
+    for measurement in ["temperature", "pressure"]:
+
+        # Prepare datapoints first so they are available
+        # even if Time Series creation or insertion fails.
+
+        datapoints = []
+
+        for _, row in machine_data.iterrows():
+
+            timestamp_ms = int(
+                row["timestamp"].timestamp() * 1000
+            )
+
+            datapoints.append({
+                "timestamp": timestamp_ms,
+                "value": float(row[measurement])
+            })
+
         try:
 
-            for measurement in ["temperature", "pressure"]:
-
-                ts = create_timeseries(
-                    machine_id,
-                    measurement
-                )
-
-                datapoints = []
-
-                for _, row in machine_data.iterrows():
-
-                    timestamp_ms = int(
-                        row["timestamp"].timestamp() * 1000
-                    )
-
-                    datapoints.append({
-                        "timestamp": timestamp_ms,
-                        "value": float(row[measurement])
-                    })
-
-                inserted = insert_with_retry(
-                    ts["externalId"],
-                    datapoints
-                )
-
-                total_inserted += inserted
-
-            successful_machines.append(machine_id)
-
-            logger.info(
-                f"Machine processed successfully: {machine_id}"
+            ts = create_timeseries(
+                machine_id,
+                measurement
             )
+
+            inserted = insert_with_retry(
+                ts["externalId"],
+                datapoints
+            )
+
+            total_inserted += inserted
 
         except Exception as error:
 
-            failed_machines.append(machine_id)
+            machine_failed = True
 
             logger.error(
-                f"Machine processing failed: {machine_id}. "
+                f"Measurement failed: {machine_id}_{measurement}. "
                 f"Error: {error}"
             )
 
-    # STEP 7: Print ingestion summary
+            # Save failed measurement to DLQ
+
+            save_failed_record(
+                machine_id,
+                measurement,
+                datapoints,
+                error
+            )
+
+    if machine_failed:
+
+        failed_machines.append(machine_id)
+
+        logger.error(
+            f"Machine processing failed: {machine_id}"
+        )
+
+    else:
+
+        successful_machines.append(machine_id)
+
+        logger.info(
+            f"Machine processed successfully: {machine_id}"
+        )
+
+    # STEP 7: Update execution metrics
+
+    execution["successful_machines"] = len(successful_machines)
+    execution["failed_machines"] = len(failed_machines)
+    execution["datapoints_inserted"] = total_inserted
+
+    # STEP 8: Print ingestion summary
 
     logger.info("========== INGESTION SUMMARY ==========")
 
@@ -176,7 +214,7 @@ def ingest_data(file_path):
 
     logger.info(f"Total datapoints inserted: {total_inserted}")
 
-    # STEP 8: Protect watermark
+    # STEP 9: Protect watermark
 
     if failed_machines:
 
@@ -188,7 +226,7 @@ def ingest_data(file_path):
             f"Ingestion failed for machines: {failed_machines}"
         )
 
-    # STEP 9: Update watermark only after all machines succeed
+    # STEP 10: Update watermark
 
     latest_timestamp = new_data["timestamp"].max()
 
@@ -197,15 +235,22 @@ def ingest_data(file_path):
     logger.info("Incremental data ingestion completed")
 
 
-# STEP 10: Pipeline-level error handling
+# STEP 11: Pipeline execution tracking
 
 def run_pipeline():
+
+    execution = start_execution()
 
     try:
 
         logger.info("========== PIPELINE STARTED ==========")
 
-        ingest_data("data/valid_readings.csv")
+        ingest_data(
+            "data/valid_readings.csv",
+            execution
+        )
+
+        execution["status"] = "SUCCESS"
 
         logger.info(
             "========== PIPELINE COMPLETED SUCCESSFULLY =========="
@@ -213,11 +258,18 @@ def run_pipeline():
 
     except Exception as error:
 
+        execution["status"] = "FAILED"
+        execution["error"] = str(error)
+
         logger.exception(
             f"========== PIPELINE FAILED: {error} =========="
         )
 
         raise
+
+    finally:
+
+        finish_execution(execution)
 
 
 if __name__ == "__main__":

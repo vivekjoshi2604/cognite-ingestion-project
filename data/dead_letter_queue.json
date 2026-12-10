@@ -1,0 +1,18 @@
+[
+    {
+        "failed_id": "PUMP_003_temperature_1796902888.065463",
+        "machine_id": "PUMP_003",
+        "measurement": "temperature",
+        "external_id": "PUMP_003_TEMPERATURE",
+        "datapoints": [
+            {
+                "timestamp": 1796119800000,
+                "value": 68.9
+            }
+        ],
+        "failure_reason": "Simulated API unavailable",
+        "failed_at": "2026-12-10T11:41:28.065499+00:00",
+        "retry_count": 0,
+        "status": "PENDING"
+    }
+]

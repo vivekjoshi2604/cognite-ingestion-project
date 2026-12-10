@@ -9,5 +9,40 @@
         "successful_machines": 3,
         "failed_machines": 0,
         "datapoints_inserted": 6
+    },
+    {
+        "execution_id": "4eb03441-c575-4aa3-a69e-b3fc938bdc61",
+        "pipeline_name": "cognite_ingestion_pipeline",
+        "status": "SUCCESS",
+        "start_time": "2026-12-10T10:33:54.601887+00:00",
+        "end_time": "2026-12-10T10:33:54.694194+00:00",
+        "total_records": 40,
+        "successful_machines": 3,
+        "failed_machines": 0,
+        "datapoints_inserted": 0
+    },
+    {
+        "execution_id": "5e49dee0-0b99-486f-9913-4b809126ce94",
+        "pipeline_name": "cognite_ingestion_pipeline",
+        "status": "FAILED",
+        "start_time": "2026-12-10T10:38:16.384178+00:00",
+        "end_time": "2026-12-10T10:38:19.437134+00:00",
+        "total_records": 40,
+        "successful_machines": 2,
+        "failed_machines": 1,
+        "datapoints_inserted": 0,
+        "error": "Ingestion failed for machines: ['PUMP_001']"
+    },
+    {
+        "execution_id": "1a96ade7-d269-441d-bdbd-b5b469a89229",
+        "pipeline_name": "cognite_ingestion_pipeline",
+        "status": "FAILED",
+        "start_time": "2026-12-10T11:41:25.045517+00:00",
+        "end_time": "2026-12-10T11:41:28.096377+00:00",
+        "total_records": 40,
+        "successful_machines": 0,
+        "failed_machines": 1,
+        "datapoints_inserted": 0,
+        "error": "Ingestion failed for machines: ['PUMP_003']"
     }
 ]

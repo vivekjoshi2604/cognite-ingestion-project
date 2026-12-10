@@ -5,7 +5,7 @@ import time
 
 from logger_config import logger
 
-SIMULATE_FAILURE_COUNT = 0
+SIMULATE_FAILURE_COUNT = 3
 
 MOCK_STORAGE = "data/mock_cognite_storage.json"
 
