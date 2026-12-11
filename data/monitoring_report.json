@@ -1,0 +1,18 @@
+{
+    "total_runs": 4,
+    "successful_runs": 2,
+    "failed_runs": 2,
+    "failure_rate": 50.0,
+    "health_status": "CRITICAL",
+    "total_records_processed": 160,
+    "total_datapoints_inserted": 6,
+    "pending_dlq": 0,
+    "recovered_dlq": 1,
+    "total_retries": 4,
+    "average_duration_seconds": 1.549,
+    "machine_failures": {
+        "PUMP_001": 1,
+        "PUMP_003": 1
+    },
+    "generated_at": "2026-12-11T11:11:06.837989+00:00"
+}
