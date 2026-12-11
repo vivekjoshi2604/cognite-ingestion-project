@@ -10,9 +10,11 @@
                 "value": 68.9
             }
         ],
-        "failure_reason": "Simulated API unavailable",
+        "failure_reason": null,
         "failed_at": "2026-12-10T11:41:28.065499+00:00",
-        "retry_count": 0,
-        "status": "PENDING"
+        "retry_count": 4,
+        "status": "RECOVERED",
+        "recovered_datapoints": 0,
+        "recovered_at": "2026-12-11T09:35:11.496307+00:00"
     }
 ]

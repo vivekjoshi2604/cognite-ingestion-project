@@ -5,7 +5,7 @@ import time
 
 from logger_config import logger
 
-SIMULATE_FAILURE_COUNT = 3
+SIMULATE_FAILURE_COUNT = 0
 
 MOCK_STORAGE = "data/mock_cognite_storage.json"
 
@@ -118,3 +118,48 @@ def insert_with_retry(external_id, datapoints, max_retries=3):
             )
 
             time.sleep(wait_time)
+
+def verify_datapoints(external_id, expected_datapoints):
+
+    if not os.path.exists(MOCK_STORAGE):
+        return False
+
+    with open(MOCK_STORAGE, "r") as file:
+        storage = json.load(file)
+
+    stored_datapoints = storage.get(external_id, [])
+
+    # Create a lookup using timestamp
+    stored_lookup = {
+        point["timestamp"]: point["value"]
+        for point in stored_datapoints
+    }
+
+    # Verify every expected datapoint
+    for expected in expected_datapoints:
+
+        timestamp = expected["timestamp"]
+        expected_value = expected["value"]
+
+        if timestamp not in stored_lookup:
+            logger.error(
+                f"Missing timestamp: {timestamp} in {external_id}"
+            )
+            return False
+
+        actual_value = stored_lookup[timestamp]
+
+        if actual_value != expected_value:
+            logger.error(
+                f"Value mismatch for {external_id} "
+                f"at {timestamp}. "
+                f"Expected: {expected_value}, "
+                f"Actual: {actual_value}"
+            )
+            return False
+
+    logger.info(
+        f"Data integrity verified for {external_id}"
+    )
+
+    return True
