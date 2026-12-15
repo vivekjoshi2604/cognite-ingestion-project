@@ -1,8 +1,7 @@
 
 import json
-import re
 from pathlib import Path
-
+from config import *
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -50,15 +49,6 @@ EXPECTED_SENSORS = [
     for machine in EXPECTED_MACHINES
     for measurement in EXPECTED_MEASUREMENTS
 ]
-
-STALE_THRESHOLD_MINUTES = 30
-
-TEMPERATURE_MIN = -50
-TEMPERATURE_MAX = 150
-
-PRESSURE_MIN = 0
-PRESSURE_MAX = 100
-
 
 # ============================================================
 # 3. LOAD JSON FILES
@@ -159,13 +149,9 @@ sensor_summary = []
 
 for sensor_name in EXPECTED_SENSORS:
 
-    sensor_data = (
-        df[df["sensor"] == sensor_name]
-        if not df.empty
-        else pd.DataFrame()
-    )
+    datapoints = storage.get(sensor_name, [])
 
-    if sensor_data.empty:
+    if not datapoints:
 
         sensor_summary.append({
             "Sensor": sensor_name,
@@ -179,36 +165,44 @@ for sensor_name in EXPECTED_SENSORS:
 
         continue
 
-    latest_row = sensor_data.sort_values(
-        "timestamp"
-    ).iloc[-1]
+    latest_point = max(
+        datapoints,
+        key=lambda point: point["timestamp"]
+    )
 
-    latest_timestamp = latest_row["timestamp"]
+    latest_timestamp = pd.to_datetime(
+        latest_point["timestamp"],
+        unit="ms",
+        utc=True
+    )
 
     age_minutes = (
         now - latest_timestamp
     ).total_seconds() / 60
 
-    if age_minutes > STALE_THRESHOLD_MINUTES:
+    if age_minutes > CRITICAL_THRESHOLD_MINUTES:
+        status = "CRITICAL"
+
+    elif age_minutes > STALE_THRESHOLD_MINUTES:
         status = "STALE"
+
     else:
         status = "HEALTHY"
 
     sensor_summary.append({
         "Sensor": sensor_name,
         "Measurement": sensor_name.split("_")[-1],
-        "Total Datapoints": len(sensor_data),
+        "Total Datapoints": len(datapoints),
         "Latest Reading": latest_timestamp.strftime(
             "%Y-%m-%d %H:%M:%S UTC"
         ),
-        "Latest Value": latest_row["value"],
+        "Latest Value": latest_point["value"],
         "Age (minutes)": round(age_minutes, 2),
         "Status": status
     })
 
 
 summary_df = pd.DataFrame(sensor_summary)
-
 
 # ============================================================
 # 6. TOP KPI CALCULATIONS
@@ -248,6 +242,31 @@ tags_watched = len(EXPECTED_SENSORS)
 # ============================================================
 
 st.subheader("Sensor Monitoring Overview")
+
+# ============================================================
+# ADVANCED SENSOR FRESHNESS METRICS
+# ============================================================
+
+healthy_sensors = int(
+    (summary_df["Status"] == "HEALTHY").sum()
+)
+
+stale_sensors = int(
+    (summary_df["Status"] == "STALE").sum()
+)
+
+critical_sensors = int(
+    (summary_df["Status"] == "CRITICAL").sum()
+)
+
+no_data_sensors = int(
+    (summary_df["Status"] == "NO DATA").sum()
+)
+
+freshness_percentage = round(
+    (healthy_sensors / tags_watched) * 100,
+    2
+) if tags_watched else 0
 
 k1, k2, k3, k4, k5, k6 = st.columns(6)
 
@@ -457,6 +476,138 @@ else:
 
 
 # ============================================================
+# PIPELINE PERFORMANCE CALCULATIONS
+# ============================================================
+
+performance_records = []
+
+for run in pipeline_runs:
+
+    start_time = run.get("start_time")
+    end_time = run.get("end_time")
+
+    if not start_time or not end_time:
+        continue
+
+    try:
+        start = pd.to_datetime(start_time, utc=True)
+        end = pd.to_datetime(end_time, utc=True)
+
+        duration = (end - start).total_seconds()
+
+        if duration < 0:
+            continue
+
+        performance_records.append({
+            "Execution ID": run.get("execution_id", "Unknown"),
+            "Status": run.get("status", "UNKNOWN"),
+            "Start Time": start,
+            "Duration (seconds)": duration,
+            "Records Processed": run.get("total_records", 0),
+            "Datapoints Inserted": run.get("datapoints_inserted", 0)
+        })
+
+    except (ValueError, TypeError):
+        continue
+
+
+performance_df = pd.DataFrame(performance_records)
+
+if not performance_df.empty:
+
+    average_duration = performance_df[
+        "Duration (seconds)"
+    ].mean()
+
+    minimum_duration = performance_df[
+        "Duration (seconds)"
+    ].min()
+
+    maximum_duration = performance_df[
+        "Duration (seconds)"
+    ].max()
+
+    slow_threshold = max(
+        MIN_SLOW_EXECUTION_SECONDS,
+        average_duration * SLOW_EXECUTION_MULTIPLIER
+    )
+
+    slow_executions = int(
+        (
+            performance_df["Duration (seconds)"]
+            > slow_threshold
+        ).sum()
+    )
+
+else:
+    average_duration = 0
+    minimum_duration = 0
+    maximum_duration = 0
+    slow_threshold = MIN_SLOW_EXECUTION_SECONDS
+    slow_executions = 0
+
+
+# ============================================================
+# ADVANCED DATA FRESHNESS MONITORING
+# ============================================================
+
+st.divider()
+st.subheader("Advanced Data Freshness Monitoring")
+
+f1, f2, f3, f4, f5 = st.columns(5)
+
+f1.metric("Healthy Sensors", healthy_sensors)
+f2.metric("Stale Sensors", stale_sensors)
+f3.metric("Critical Sensors", critical_sensors)
+f4.metric("Sensors With No Data", no_data_sensors)
+f5.metric("Freshness Percentage", f"{freshness_percentage}%")
+
+st.caption(
+    f"Healthy: latest reading within {STALE_THRESHOLD_MINUTES} minutes | "
+    f"Stale: older than {STALE_THRESHOLD_MINUTES} minutes | "
+    f"Critical: older than {CRITICAL_THRESHOLD_MINUTES} minutes | "
+    "No Data: no recorded readings"
+)
+
+freshness_chart_df = summary_df[
+    ["Sensor", "Age (minutes)", "Status"]
+].copy()
+
+freshness_chart_df["Age (minutes)"] = (
+    freshness_chart_df["Age (minutes)"].fillna(0)
+)
+
+fig_freshness = px.bar(
+    freshness_chart_df,
+    x="Sensor",
+    y="Age (minutes)",
+    color="Status",
+    title="Latest Reading Age by Sensor"
+)
+
+fig_freshness.add_hline(
+    y=STALE_THRESHOLD_MINUTES,
+    line_dash="dash",
+    annotation_text=f"Stale Threshold: {STALE_THRESHOLD_MINUTES} min"
+)
+
+fig_freshness.add_hline(
+    y=CRITICAL_THRESHOLD_MINUTES,
+    line_dash="dot",
+    annotation_text=f"Critical Threshold: {CRITICAL_THRESHOLD_MINUTES} min"
+)
+
+fig_freshness.update_layout(
+    height=400,
+    xaxis_title="Sensor",
+    yaxis_title="Age in Minutes"
+)
+
+st.plotly_chart(
+    fig_freshness,
+    width="stretch"
+)
+# ============================================================
 # 11. SENSOR DATA QUALITY CHECKS
 # ============================================================
 
@@ -477,22 +628,22 @@ if not df.empty:
     )
 
     df.loc[
-        temperature_mask
-        & ~df["value"].between(
-            TEMPERATURE_MIN,
-            TEMPERATURE_MAX
-        ),
-        "quality_status"
-    ] = "OUT_OF_RANGE"
+    temperature_mask
+    & ~df["value"].between(
+        TEMPERATURE_MIN,
+        TEMPERATURE_MAX
+    ),
+    "quality_status"
+] = "OUT_OF_RANGE"
 
     df.loc[
-        pressure_mask
-        & ~df["value"].between(
-            PRESSURE_MIN,
-            PRESSURE_MAX
-        ),
-        "quality_status"
-    ] = "OUT_OF_RANGE"
+    pressure_mask
+    & ~df["value"].between(
+        PRESSURE_MIN,
+        PRESSURE_MAX
+    ),
+    "quality_status"
+] = "OUT_OF_RANGE"
 
     out_of_range_count = int(
         (df["quality_status"] == "OUT_OF_RANGE").sum()
@@ -581,6 +732,96 @@ for machine_id in EXPECTED_MACHINES:
 
 
 incomplete_count = len(incomplete_machines)
+
+
+# ============================================================
+# MACHINE-LEVEL HEALTH SCORING
+# ============================================================
+
+machine_health = []
+
+machine_failures = monitoring_report.get(
+    "machine_failures",
+    {}
+)
+
+for machine_id in EXPECTED_MACHINES:
+
+    health_score = 100
+    issues = []
+
+    temperature_id = f"{machine_id}_TEMPERATURE"
+    pressure_id = f"{machine_id}_PRESSURE"
+
+    machine_sensors = [
+        temperature_id,
+        pressure_id
+    ]
+
+    # Check sensor freshness and availability
+    for sensor_name in machine_sensors:
+
+        sensor_row = summary_df[
+            summary_df["Sensor"] == sensor_name
+        ]
+
+        if sensor_row.empty:
+            health_score -= MISSING_SENSOR_PENALTY
+            issues.append(f"{sensor_name}: missing")
+            continue
+
+        status = sensor_row.iloc[0]["Status"]
+
+        if status == "NO DATA":
+            health_score -= 50
+            issues.append(f"{sensor_name}: no data")
+
+        elif status == "CRITICAL":
+            health_score -= CRITICAL_SENSOR_PENALTY
+            issues.append(f"{sensor_name}: critical")
+
+        elif status == "STALE":
+            health_score -= STALE_SENSOR_PENALTY
+            issues.append(f"{sensor_name}: stale")
+
+    # Check flatline
+    for sensor_name in machine_sensors:
+
+        if sensor_name in flatline_sensors:
+            health_score -= FLATLINE_SENSOR_PENALTY
+            issues.append(f"{sensor_name}: flatline")
+
+    # Check incomplete machine
+    if machine_id in incomplete_machines:
+        health_score -= INCOMPLETE_MACHINE_PENALTY
+        issues.append("Incomplete machine data")
+
+    # Check historical ingestion failures
+    failures = machine_failures.get(machine_id, 0)
+
+    if failures > 0:
+        health_score -= INGESTION_FAILURE_PENALTY
+        issues.append(f"{failures} ingestion failure(s)")
+
+    health_score = max(0, min(100, health_score))
+
+    if health_score >= HEALTHY_SCORE:
+        health_status = "HEALTHY"
+
+    elif health_score >= WARNING_SCORE:
+        health_status = "WARNING"
+
+    else:
+        health_status = "CRITICAL"
+
+    machine_health.append({
+        "Machine": machine_id,
+        "Health Score": health_score,
+        "Health Status": health_status,
+        "Issues": ", ".join(issues) if issues else "No issues"
+    })
+
+machine_health_df = pd.DataFrame(machine_health)
 
 
 # ============================================================
@@ -679,18 +920,31 @@ alerts = []
 
 # CRITICAL ALERTS
 
-if pending_dlq > 0:
+if pending_dlq > MAX_PENDING_DLQ:
     alerts.append({
         "Severity": "CRITICAL",
         "Component": "Dead Letter Queue",
         "Message": f"{pending_dlq} records are waiting for recovery."
     })
 
-if failure_rate >= 50:
+elif pending_dlq > 0:
+    alerts.append({
+        "severity": "WARNING",
+        "message": f"{pending_dlq} records are waiting in the Dead Letter Queue."
+    })
+    
+if failure_rate >= CRITICAL_FAILURE_RATE:
     alerts.append({
         "Severity": "CRITICAL",
         "Component": "Pipeline",
         "Message": f"Pipeline failure rate is {failure_rate}%."
+    })
+
+if critical_sensors > 0:
+    alerts.append({
+        "Severity": "CRITICAL",
+        "Component": "Sensor Freshness",
+        "Message": f"{critical_sensors} sensors have critical-age readings."
     })
 
 if out_of_range_count > 0:
@@ -702,7 +956,10 @@ if out_of_range_count > 0:
 
 # WARNING ALERTS
 
-if failed_runs > 0 and failure_rate < 50:
+if (
+    failure_rate > WARNING_FAILURE_RATE
+    and failure_rate < CRITICAL_FAILURE_RATE
+):
     alerts.append({
         "Severity": "WARNING",
         "Component": "Pipeline",
@@ -821,6 +1078,135 @@ if pipeline_runs:
 else:
     st.info("No execution history available.")
 
+
+# ============================================================
+# PIPELINE EXECUTION PERFORMANCE
+# ============================================================
+
+st.divider()
+st.subheader("Pipeline Execution Performance")
+
+p1, p2, p3, p4 = st.columns(4)
+
+p1.metric(
+    "Average Duration",
+    f"{average_duration:.4f} sec"
+)
+
+p2.metric(
+    "Minimum Duration",
+    f"{minimum_duration:.4f} sec"
+)
+
+p3.metric(
+    "Maximum Duration",
+    f"{maximum_duration:.4f} sec"
+)
+
+p4.metric(
+    "Slow Executions",
+    slow_executions
+)
+
+if not performance_df.empty:
+
+    st.caption(
+        f"Slow execution threshold: "
+        f"{slow_threshold:.2f} seconds"
+    )
+
+    performance_chart = performance_df.sort_values(
+        "Start Time"
+    )
+
+    fig_performance = px.line(
+        performance_chart,
+        x="Start Time",
+        y="Duration (seconds)",
+        color="Status",
+        markers=True,
+        title="Pipeline Execution Duration Trend"
+    )
+
+    fig_performance.update_layout(
+        height=400,
+        xaxis_title="Execution Time",
+        yaxis_title="Duration (seconds)"
+    )
+
+    fig_performance.add_hline(
+        y=slow_threshold,
+        line_dash="dash",
+        annotation_text="Slow Execution Threshold"
+    )
+
+    st.plotly_chart(
+        fig_performance,
+        width="stretch"
+    )
+
+    st.subheader("Execution Performance Details")
+
+    st.dataframe(
+        performance_df,
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+
+    st.info(
+        "No execution timing information available."
+    )
+
+
+# ============================================================
+# MACHINE HEALTH DASHBOARD
+# ============================================================
+
+st.divider()
+st.subheader("Machine-Level Health Monitoring")
+
+health_columns = st.columns(len(machine_health_df))
+
+for index, machine in enumerate(machine_health_df.to_dict("records")):
+    with health_columns[index]:
+        st.metric(
+            machine["Machine"],
+            f'{machine["Health Score"]}/100',
+            machine["Health Status"]
+        )
+
+st.subheader("Machine Health Score Analysis")
+
+fig_health = px.bar(
+    machine_health_df,
+    x="Machine",
+    y="Health Score",
+    color="Health Status",
+    text="Health Score",
+    range_y=[0, 100],
+    title="Machine Health Score"
+)
+
+fig_health.update_layout(
+    height=400,
+    xaxis_title="Machine",
+    yaxis_title="Health Score"
+)
+
+st.plotly_chart(
+    fig_health,
+    width="stretch"
+)
+
+st.subheader("Machine Health Details")
+
+st.dataframe(
+    machine_health_df,
+    width="stretch",
+    hide_index=True
+)
 
 # ============================================================
 # 15. FOOTER
