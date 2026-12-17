@@ -1,0 +1,38 @@
+
+{
+    "environment": "TEST",
+
+    "freshness": {
+        "stale_threshold_minutes": 30,
+        "critical_threshold_minutes": 60
+    },
+
+    "validation": {
+        "temperature_min": -50,
+        "temperature_max": 150,
+        "pressure_min": 0,
+        "pressure_max": 100
+    },
+
+    "alerts": {
+        "critical_failure_rate": 30,
+        "warning_failure_rate": 10,
+        "max_pending_dlq": 3
+    },
+
+    "machine_health": {
+        "healthy_score": 80,
+        "warning_score": 50,
+        "critical_sensor_penalty": 40,
+        "stale_sensor_penalty": 20,
+        "missing_sensor_penalty": 50,
+        "flatline_sensor_penalty": 20,
+        "ingestion_failure_penalty": 20,
+        "incomplete_machine_penalty": 30
+    },
+
+    "performance": {
+        "min_slow_execution_seconds": 3,
+        "slow_execution_multiplier": 2
+    }
+}

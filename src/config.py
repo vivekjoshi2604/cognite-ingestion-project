@@ -1,67 +1,66 @@
 
+import json
+import os
+from pathlib import Path
+
 # ============================================================
-# DATAOPS PIPELINE CONFIGURATION
+# DATAOPS ENVIRONMENT CONFIGURATION LOADER
 # ============================================================
 
-# ------------------------------------------------------------
-# SENSOR DATA FRESHNESS THRESHOLDS
-# ------------------------------------------------------------
+# Project root directory
+BASE_DIR = Path(__file__).resolve().parent.parent
 
-STALE_THRESHOLD_MINUTES = 60
+# Read environment variable; default to DEV
+ENVIRONMENT = os.getenv("DATAOPS_ENV", "DEV").upper()
 
-CRITICAL_THRESHOLD_MINUTES = 120
+# Supported environments
+SUPPORTED_ENVIRONMENTS = ["DEV", "TEST", "PROD"]
 
+if ENVIRONMENT not in SUPPORTED_ENVIRONMENTS:
+    raise ValueError(
+        f"Invalid environment: {ENVIRONMENT}. "
+        f"Choose DEV, TEST, or PROD."
+    )
 
-# ------------------------------------------------------------
-# SENSOR DATA VALIDATION THRESHOLDS
-# ------------------------------------------------------------
+# Build configuration file path
+CONFIG_FILE = BASE_DIR / "config" / f"{ENVIRONMENT.lower()}.json"
 
-TEMPERATURE_MIN = -50
-TEMPERATURE_MAX = 150
+# Load JSON configuration
+with open(CONFIG_FILE, "r", encoding="utf-8") as file:
+    CONFIG = json.load(file)
 
-PRESSURE_MIN = 0
-PRESSURE_MAX = 100
+# ============================================================
+# MAP JSON VALUES TO EXISTING PYTHON CONSTANTS
+# ============================================================
 
+STALE_THRESHOLD_MINUTES = CONFIG["freshness"]["stale_threshold_minutes"]
+CRITICAL_THRESHOLD_MINUTES = CONFIG["freshness"]["critical_threshold_minutes"]
 
-# ------------------------------------------------------------
-# PIPELINE ALERT THRESHOLDS
-# ------------------------------------------------------------
+TEMPERATURE_MIN = CONFIG["validation"]["temperature_min"]
+TEMPERATURE_MAX = CONFIG["validation"]["temperature_max"]
+PRESSURE_MIN = CONFIG["validation"]["pressure_min"]
+PRESSURE_MAX = CONFIG["validation"]["pressure_max"]
 
-CRITICAL_FAILURE_RATE = 50
+CRITICAL_FAILURE_RATE = CONFIG["alerts"]["critical_failure_rate"]
+WARNING_FAILURE_RATE = CONFIG["alerts"]["warning_failure_rate"]
+MAX_PENDING_DLQ = CONFIG["alerts"]["max_pending_dlq"]
 
-WARNING_FAILURE_RATE = 0
+HEALTHY_SCORE = CONFIG["machine_health"]["healthy_score"]
+WARNING_SCORE = CONFIG["machine_health"]["warning_score"]
 
-MAX_PENDING_DLQ = 5
+CRITICAL_SENSOR_PENALTY = CONFIG["machine_health"]["critical_sensor_penalty"]
+STALE_SENSOR_PENALTY = CONFIG["machine_health"]["stale_sensor_penalty"]
+MISSING_SENSOR_PENALTY = CONFIG["machine_health"]["missing_sensor_penalty"]
+FLATLINE_SENSOR_PENALTY = CONFIG["machine_health"]["flatline_sensor_penalty"]
+INGESTION_FAILURE_PENALTY = CONFIG["machine_health"]["ingestion_failure_penalty"]
+INCOMPLETE_MACHINE_PENALTY = CONFIG["machine_health"]["incomplete_machine_penalty"]
 
+MIN_SLOW_EXECUTION_SECONDS = CONFIG["performance"]["min_slow_execution_seconds"]
+SLOW_EXECUTION_MULTIPLIER = CONFIG["performance"]["slow_execution_multiplier"]
 
-# ------------------------------------------------------------
-# MACHINE HEALTH SCORING
-# ------------------------------------------------------------
+# ============================================================
+# CONFIGURATION STATUS
+# ============================================================
 
-HEALTHY_SCORE = 80
-
-WARNING_SCORE = 50
-
-CRITICAL_SENSOR_PENALTY = 40
-
-STALE_SENSOR_PENALTY = 20
-
-MISSING_SENSOR_PENALTY = 50
-
-FLATLINE_SENSOR_PENALTY = 20
-
-INGESTION_FAILURE_PENALTY = 20
-
-INCOMPLETE_MACHINE_PENALTY = 30
-
-
-# ------------------------------------------------------------
-# PIPELINE PERFORMANCE
-# ------------------------------------------------------------
-
-MIN_SLOW_EXECUTION_SECONDS = 5
-
-SLOW_EXECUTION_MULTIPLIER = 2
-
-
-print("DataOps configuration loaded successfully.")
+print(f"DataOps {ENVIRONMENT} configuration loaded successfully.")
+print(f"Configuration file: {CONFIG_FILE}")
